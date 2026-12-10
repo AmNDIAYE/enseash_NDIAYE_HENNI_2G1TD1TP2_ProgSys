@@ -111,3 +111,44 @@ Quitter le shell avec la commande exit ou avec Ctrl+D, en affichant « Bye bye..
     $
 
 Avec Ctrl+D à la place de exit, le même message « Bye bye... » est affiché.
+
+## Question 4 : code de retour ou signal dans le prompt
+
+Fichier : enseash_q4.c
+
+### Objectif
+
+Le prompt indique comment la commande précédente s'est terminée : [exit:N] pour un code de retour, [sign:N] pour un signal.
+
+### Réalisation
+
+- wait remplit une variable status, que execute_command renvoie.
+- La macro WIFSIGNALED indique si le fils a été tué par un signal : WTERMSIG donne alors son numéro. Sinon, WEXITSTATUS donne le code de retour.
+- update_prompt construit le texte du prompt avec snprintf, qui écrit dans un tableau de taille bornée sans rien afficher. L'affichage reste fait avec write.
+- Avant la première commande, le prompt est « enseash % ». Une ligne vide conserve le dernier état affiché.
+
+### Compilation et exécution
+
+    gcc -Wall -Wextra enseash_q4.c -o enseash
+    ./enseash
+
+### Test du signal
+
+Les arguments n'étant pas encore gérés, un petit script qui se tue lui-même avec le signal 9 est créé avant de lancer le shell :
+
+    printf '#!/bin/sh\nkill -9 $$\n' > /tmp/killself
+    chmod +x /tmp/killself
+
+### Résultat
+
+    $ ./enseash
+    Bienvenue dans le Shell ENSEA.
+    Pour quitter, tapez 'exit'.
+    enseash % date
+    Thu Dec 10 10:25:04 CET 2026
+    enseash [exit:0] % false
+    enseash [exit:1] % /tmp/killself
+    enseash [sign:9] % exit
+    Bye bye...
+
+Une commande inconnue donne [exit:1], car le fils se termine avec EXIT_FAILURE quand execlp échoue.
