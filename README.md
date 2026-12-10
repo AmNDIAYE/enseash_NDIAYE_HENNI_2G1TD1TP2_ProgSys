@@ -81,3 +81,33 @@ La compilation ne produit aucun avertissement.
 - Les arguments ne sont pas gérés (question 6).
 - La commande exit et le message de sortie ne sont pas encore gérés (question 3). Ctrl+D quitte le shell sans message.
 - Une ligne est limitée à MAX_COMMAND_LENGTH - 1 (127) caractères.
+
+## Question 3 : sortie du shell
+
+Fichier : enseash_q3.c
+
+### Objectif
+
+Quitter le shell avec la commande exit ou avec Ctrl+D, en affichant « Bye bye... ».
+
+### Réalisation
+
+- Ctrl+D correspond à une fin de fichier : read renvoie alors 0.
+- La commande exit est reconnue avec strncmp. Elle est traitée par le shell lui-même, sans fork : un processus fils ne pourrait pas faire quitter son père.
+- Dans les deux cas, la boucle de run_shell s'arrête et le message d'au revoir est affiché à un seul endroit du code.
+
+### Compilation et exécution
+
+    gcc -Wall -Wextra enseash_q3.c -o enseash
+    ./enseash
+
+### Résultat
+
+    $ ./enseash
+    Bienvenue dans le Shell ENSEA.
+    Pour quitter, tapez 'exit'.
+    enseash % exit
+    Bye bye...
+    $
+
+Avec Ctrl+D à la place de exit, le même message « Bye bye... » est affiché.
