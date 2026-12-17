@@ -152,3 +152,46 @@ Les arguments n'étant pas encore gérés, un petit script qui se tue lui-même 
     Bye bye...
 
 Une commande inconnue donne [exit:1], car le fils se termine avec EXIT_FAILURE quand execlp échoue.
+
+## Question 5 : temps d'exécution dans le prompt
+
+Fichier : enseash_q5.c
+
+### Objectif
+
+Le prompt indique aussi la durée d'exécution de la commande précédente, en millisecondes : [exit:0|10ms] ou [sign:9|5ms].
+
+### Réalisation
+
+- get_time lit l'horloge avec clock_gettime. L'horloge CLOCK_MONOTONIC est utilisée : elle ne varie pas si l'heure du système est modifiée.
+- L'horloge est lue juste avant et juste après execute_command, c'est-à-dire avant le fork et après le wait. La mesure inclut donc le lancement de la commande.
+- elapsed_ms convertit la différence en millisecondes : les secondes sont multipliées par 1000 et les nanosecondes divisées par 1 000 000. Ces valeurs sont des constantes (MS_PER_SECOND et NS_PER_MS).
+- update_prompt reçoit la durée en plus du statut et la place dans le prompt avec snprintf.
+- Le retour de clock_gettime est testé.
+
+### Compilation et exécution
+
+    gcc -Wall -Wextra enseash_q5.c -o enseash
+    ./enseash
+
+### Test de la durée
+
+Les arguments n'étant pas encore gérés, un petit script qui attend 0,3 seconde est créé avant de lancer le shell, en plus du script killself de la question 4 :
+
+    printf '#!/bin/sh\nsleep 0.3\n' > /tmp/slow
+    chmod +x /tmp/slow
+
+### Résultat
+
+    $ ./enseash
+    Bienvenue dans le Shell ENSEA.
+    Pour quitter, tapez 'exit'.
+    enseash % date
+    Thu Dec 17 08:40:27 CET 2026
+    enseash [exit:0|10ms] % /tmp/slow
+    enseash [exit:0|303ms] % /tmp/killself
+    enseash [sign:9|1ms] % false
+    enseash [exit:1|6ms] % exit
+    Bye bye...
+
+La compilation ne produit aucun avertissement. La durée de /tmp/slow est un peu supérieure à 300 ms, car elle comprend le démarrage du processus.
