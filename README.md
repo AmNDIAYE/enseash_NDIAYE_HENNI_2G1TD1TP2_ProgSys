@@ -240,3 +240,50 @@ La compilation ne produit aucun avertissement.
 - Les redirections et les pipes ne sont pas gérés (questions 7 et 8).
 - Une commande est limitée à 15 mots.
 - Une ligne de plus de 127 caractères est coupée : la suite est lue comme une nouvelle commande.
+
+## Question 7 : redirections vers l'entrée et la sortie standard
+
+Fichier : enseash_q7.c
+
+### Objectif
+
+Le shell gère les redirections : < lit l'entrée standard depuis un fichier, et > écrit la sortie standard dans un fichier.
+
+### Réalisation
+
+- extract_redirections parcourt les mots de la commande. Quand elle trouve < ou >, elle garde le nom de fichier qui suit et retire ces deux mots de la liste : il ne reste que la commande et ses vrais arguments.
+- Si le nom de fichier est absent (par exemple ls >), un message d'erreur de syntaxe est affiché et le shell revient au prompt, sans lancer de commande.
+- redirect_to_file est appelée dans le processus fils, avant execvp. Elle ouvre le fichier avec open : en lecture seule pour <, et pour > en écriture avec O_CREAT (créer le fichier s'il n'existe pas) et O_TRUNC (vider son contenu s'il existe).
+- dup2 fait ensuite remplacer l'entrée standard (STDIN_FILENO) ou la sortie standard (STDOUT_FILENO) par le fichier. Le descripteur de départ, devenu inutile, est fermé avec close.
+- La commande lancée par execvp garde ces redirections : elle lit ou écrit dans le fichier sans le savoir.
+- La redirection est faite dans le fils pour que le shell conserve son propre terminal.
+- Les droits d'un fichier créé par > sont définis par la constante OUTPUT_FILE_MODE : lecture et écriture pour le propriétaire, lecture pour les autres.
+- Si l'ouverture échoue (fichier inexistant, droits insuffisants), le fils affiche l'erreur avec perror et se termine : le prompt indique [exit:1].
+
+### Compilation et exécution
+
+    gcc -Wall -Wextra enseash_q7.c -o enseash
+    ./enseash
+
+### Résultat
+
+    $ ./enseash
+    Bienvenue dans le Shell ENSEA.
+    Pour quitter, tapez 'exit'.
+    enseash % ls > filelist.txt
+    enseash [exit:0|5ms] % wc -l < filelist.txt
+    4
+    enseash [exit:0|11ms] % cat < filelist.txt > copy.txt
+    enseash [exit:0|3ms] % wc -l < nofile
+    nofile: No such file or directory
+    enseash [exit:1|0ms] % ls >
+    enseash: syntax error, a file name is expected after '<' or '>'
+    enseash [exit:1|0ms] % exit
+    Bye bye...
+
+La compilation ne produit aucun avertissement. Le résultat 4 correspond au dossier de test, qui contenait trois fichiers plus filelist.txt.
+
+### Limites à cette étape
+
+- Les symboles < et > doivent être séparés des autres mots par des espaces : ls > fichier fonctionne, mais pas ls >fichier.
+- Les pipes ne sont pas gérés (question 8).
