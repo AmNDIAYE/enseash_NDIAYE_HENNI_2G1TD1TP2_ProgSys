@@ -195,3 +195,48 @@ Les arguments n'étant pas encore gérés, un petit script qui attend 0,3 second
     Bye bye...
 
 La compilation ne produit aucun avertissement. La durée de /tmp/slow est un peu supérieure à 300 ms, car elle comprend le démarrage du processus.
+
+## Question 6 : commandes avec arguments
+
+Fichier : enseash_q6.c
+
+### Objectif
+
+Le shell exécute aussi les commandes qui prennent des arguments, comme hostname -i ou fortune -s.
+
+### Réalisation
+
+- parse_command découpe la ligne en mots, sur place : chaque espace est remplacé par \0 et un tableau arguments pointe vers le début de chaque mot. Le tableau se termine par NULL, comme l'exige execvp. Plusieurs espaces de suite sont acceptés.
+- execute_command utilise execvp à la place d'execlp : elle prend le tableau de mots, le premier étant la commande et les suivants ses arguments. Elle cherche toujours la commande dans le PATH.
+- Le nombre de mots est limité par la constante MAX_ARGUMENTS (15 mots, plus le NULL final).
+- Une ligne vide ou faite uniquement d'espaces est ignorée, et la commande exit est reconnue même suivie d'espaces, car elle est testée sur le premier mot.
+- Le prompt continue d'afficher le code de retour ou le signal, et le temps d'exécution.
+
+### Compilation et exécution
+
+    gcc -Wall -Wextra enseash_q6.c -o enseash
+    ./enseash
+
+### Résultat
+
+    $ ./enseash
+    Bienvenue dans le Shell ENSEA.
+    Pour quitter, tapez 'exit'.
+    enseash % hostname -i
+    127.0.1.1
+    enseash [exit:0|3ms] % fortune -s
+    You will have long and healthy life.
+    enseash [exit:0|22ms] % ls   -l  /tmp/enseash_q6
+    -rwxr-xr-x 1 sidah sidah 16736 Dec 17 09:42 /tmp/enseash_q6
+    enseash [exit:0|12ms] % nosuchcommand a b
+    nosuchcommand: No such file or directory
+    enseash [exit:1|38ms] % exit
+    Bye bye...
+
+La compilation ne produit aucun avertissement.
+
+### Limites à cette étape
+
+- Les redirections et les pipes ne sont pas gérés (questions 7 et 8).
+- Une commande est limitée à 15 mots.
+- Une ligne de plus de 127 caractères est coupée : la suite est lue comme une nouvelle commande.
